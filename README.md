@@ -17,11 +17,19 @@ DSH 的代理策略是**进程级的一件事**：启动时读一次环境变量
 
 ## 安装
 
+从 npm 安装（推荐）：
+
+```sh
+dsh plugin --profile web add @jinngoo/dsh-model-proxy
+```
+
+也可以直接装 GitHub 仓库：
+
 ```sh
 dsh plugin --profile web add https://github.com/Jinngoo/dsh-model-proxy
 ```
 
-或在 Plugin Manager 里安装本仓库地址。
+或在 Plugin Manager 里搜索包名安装。
 
 ## 配置
 
