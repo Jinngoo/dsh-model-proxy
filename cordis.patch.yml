@@ -1,0 +1,12 @@
+# Bundle patch：插入一行 model-proxy。
+# 行名从 profile 自己的 node_modules 解析；配置的完整语义见 README。
+# hosts 为代理白名单：命中的 origin 走 proxyUrl，未命中的一切照旧（直连，
+# 或继续沿用进程原有的 HTTPS_PROXY 策略）。
+- insert:
+    - id: model-proxy
+      name: '@jinngoo/dsh-model-proxy'
+      config:
+        enabled: true
+        proxyUrl: http://127.0.0.1:30080
+        hosts:
+          - api.commandcode.ai

@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Model proxy",
+    "description": "Sends requests for the hosts you list through an HTTP proxy; every other outbound request (the Web UI, page fetches, plugin installation, local services) keeps its own route. For splitting traffic such as a proxied overseas model beside a direct domestic one, without maintaining a long NO_PROXY list. The settings page is under Settings → Model proxy."
+  },
+  "config": {
+    "enabled": "Master switch. Turning it off falls back to the Harness proxy policy unchanged.",
+    "proxyUrl": "Proxy address, http:// or https:// only. A socks address is ignored, matching the Harness policy.",
+    "hosts": "Hosts that go through the proxy. A domain covers its subdomains: example.com also matches api.example.com. Hosts not listed are unaffected."
+  }
+}
