@@ -1,6 +1,6 @@
 {
   "name": "@jinngoo/dsh-model-proxy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DSH 插件：只让名单内的主机经由 HTTP 代理发出请求，其余出站请求保持原有路由。用于「国外模型走代理、国内模型直连」这类分流，带设置界面，改完即时生效。",
   "author": "Jinngoo <jinngoo@qq.com> (https://github.com/Jinngoo)",
   "license": "MIT",
@@ -31,6 +31,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "tests",
     "README.md",
     "LICENSE"
   ],
