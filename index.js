@@ -9,9 +9,16 @@
  * 交给本插件的 `ProxyAgent`，未命中的一律委托给上一个 dispatcher，于是用户原有的
  * `HTTPS_PROXY` 策略与 DSH 的 loopback 绕过全部原样保留。
  *
- * 已验证：`undici.setGlobalDispatcher()` 经 `Symbol.for('undici.globalDispatcher.1')`
- * 作用到 Node 内置 `fetch`，而模型请求（pi-ai / llm-deepseek 都走 `globalThis.fetch`）
- * 无需改动任何调用点。
+ * 已验证（DSH 0.3.0-rc.2）：DSH 仍在启动时由 `@deepseek-ai/dsh-http-proxy` 调用
+ * `undici.setGlobalDispatcher()` 安装进程级 dispatcher（`packages/util/http-proxy/src/install.ts`，
+ * 由 `apps/cli/src/profile-boot.ts` 的 `installProxyFromEnvironment` 触发），而模型请求
+ * （pi-ai / llm-deepseek 都走 `globalThis.fetch`）无需改动任何调用点。
+ *
+ * undici 8.x 的 `setGlobalDispatcher()` 会同时写两个 `globalThis` 槽位：主槽
+ * `Symbol.for('undici.globalDispatcher.2')`，以及兼容槽
+ * `Symbol.for('undici.globalDispatcher.1')`（`Dispatcher1Wrapper`，Node 内置的旧版
+ * undici 7 fetch 经它进入）。DSH 自带的 undici（0.3.0-rc.2 固定 8.12.4）与本插件依赖的
+ * undici 8.x 不是同一个模块实例，但共用这两个进程级槽位，因此接管与还原都能生效。
  *
  * @module @jinngoo/dsh-model-proxy
  */
@@ -25,9 +32,14 @@ export const name = '@jinngoo/dsh-model-proxy'
  * undici 用 Node 自己的解析器加载，而不是交给打包/加载器转换成 ESM 命名空间。
  *
  * 两个原因：一是 undici 8 仍是 CJS，裸名解析在插件被链接安装（`file:`/`link:`）时
- * 拿不到命名导出，运行期表现为 `getGlobalDispatcher is not a function`；二是必须确保
- * 拿到的是**本进程**里的那一个 undici —— 全局 dispatcher 是跨包共享的隐式槽位
- * （`Symbol.for('undici.globalDispatcher.1')`），换一份副本就什么都改不到。
+ * 拿不到命名导出，运行期表现为 `getGlobalDispatcher is not a function`；二是这里加载的是
+ * 插件自己依赖的那份 undici（与 DSH 自带的 8.12.4 可以不是同一个模块实例），必须走
+ * CJS `require` 才能稳定拿到 `getGlobalDispatcher` / `setGlobalDispatcher` / `ProxyAgent`。
+ *
+ * 两份副本能互通，靠的是全局 dispatcher 存在进程级 `globalThis` 槽位上（主槽
+ * `Symbol.for('undici.globalDispatcher.2')` + 兼容槽 `.1`），而不是模块单例本身；所以
+ * 依赖必须留在 undici 8.x。`npm run check` 用「宿主 8.12.4 + 插件 8.14.0」验证了
+ * 接管、分流与还原。
  *
  * @returns 可用的 undici 模块。
  */
@@ -166,6 +178,8 @@ export function apply(ctx, config) {
     },
   }
 
+  // undici 8 的 setGlobalDispatcher 除了主槽 .2，还会把兼容槽 .1 写成
+  // Dispatcher1Wrapper(router)；Node 内置 fetch（undici 7）正是经兼容槽进入这里。
   setGlobalDispatcher(router)
 
   // 卸载或 HMR 重建时只还原自己装的这一层。
